@@ -1,0 +1,13 @@
+true/predicted,battery,biological,brown-glass,cardboard,clothes,green-glass,metal,paper,plastic,shoes,trash,white-glass
+battery,89,0,0,0,0,1,2,0,3,0,0,0
+biological,1,94,0,0,1,1,1,0,0,1,0,0
+brown-glass,1,0,58,1,0,0,1,0,0,0,0,0
+cardboard,1,0,0,81,0,0,3,2,1,0,1,0
+clothes,1,3,1,0,513,0,1,1,3,7,2,1
+green-glass,0,0,1,0,0,62,0,0,0,0,0,0
+metal,2,0,2,0,0,0,68,0,4,0,0,1
+paper,0,0,0,4,0,0,1,95,2,0,1,2
+plastic,3,0,1,0,0,0,1,1,73,1,3,3
+shoes,0,2,0,1,3,0,0,0,0,191,0,1
+trash,1,0,2,1,1,1,0,0,2,2,59,0
+white-glass,0,0,0,0,0,1,3,1,3,0,1,68

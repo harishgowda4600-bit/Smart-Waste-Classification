@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>EcoSort AI · Smart Waste Classifier & Recycling Guide</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="app-bg" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 3.5L18.4 11H9.6L14 3.5Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M22.8 19.5L18.4 24H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M5.2 19.5L9.6 24H12.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M20.2 13.5L23.5 19.2H17" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M7.8 13.5L4.5 19.2H11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title-row">
+            <h1>EcoSort AI</h1>
+            <span class="version-pill">v2.0</span>
+          </div>
+          <p class="brand-sub">Smart Waste Classification &amp; Disposal Assistant</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist" aria-label="Application sections">
+        <button class="nav-tab is-active" type="button" role="tab" aria-selected="true" data-tab="classifier">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="M4.5 15l4-4 2.5 2.5 3-3 1.5 1.5"/></svg>
+          <span>Classifier</span>
+        </button>
+        <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="guides">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 4.5A1.5 1.5 0 015.5 3h9A1.5 1.5 0 0116 4.5v11a1.5 1.5 0 01-1.5 1.5h-9A1.5 1.5 0 014 15.5v-11z"/><path d="M7.5 7h5M7.5 10.5h5M7.5 14h3"/></svg>
+          <span>Recycling Guide</span>
+          <span class="tab-count">{{ overview.class_count }}</span>
+        </button>
+        <button class="nav-tab" type="button" role="tab" aria-selected="false" data-tab="insights">
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 16V9M10 16V4M16 16v-6"/></svg>
+          <span>Model Insights</span>
+        </button>
+      </nav>
+
+      <div class="model-status-pill" title="Active trained vision model">
+        <span class="status-dot {% if overview.model_ready %}is-ready{% else %}is-warn{% endif %}"></span>
+        <span>{{ overview.architecture }}</span>
+        {% if overview.test_accuracy %}
+        <span class="pill-sep">·</span>
+        <strong>{{ overview.test_accuracy }}% Acc</strong>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: CLASSIFIER WORKSPACE -->
+    <section id="view-classifier" class="tab-panel is-active" role="tabpanel">
+      <div class="workspace-grid">
+        <!-- LEFT COLUMN: UPLOAD & CONTROLS -->
+        <div class="workspace-left">
+          <div class="card input-card">
+            <div class="card-header">
+              <div>
+                <p class="eyebrow">IMAGE INPUT</p>
+                <h2>Analyze a Waste Item</h2>
+              </div>
+              <span class="hint-chip">Single item per frame</span>
+            </div>
+            <p class="muted">Upload a photo, drag &amp; drop, paste from clipboard (<code>Ctrl+V</code>), or snap with your camera.</p>
+
+            <form id="form" novalidate>
+              <label id="dropzone" class="dropzone" for="image" tabindex="0">
+                <div class="dropzone-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 16V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M4 16.5v1A2.5 2.5 0 006.5 20h11a2.5 2.5 0 002.5-2.5v-1" stroke-linecap="round"/>
+                  </svg>
+                </div>
+                <strong id="fileLabel" class="dropzone-title">Drop an image here or click to browse</strong>
+                <span class="dropzone-meta">JPG, JPEG, PNG or WebP · Max 10 MB</span>
+              </label>
+              <input id="image" name="image" type="file" accept="image/png,image/jpeg,image/jpg,image/webp">
+
+              <div class="input-actions-row">
+                <button id="cameraBtn" class="btn btn-secondary" type="button">
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M3.5 7A1.5 1.5 0 015 5.5h1.6l1.1-1.5h4.6l1.1 1.5H15A1.5 1.5 0 0116.5 7v7.5A1.5 1.5 0 0115 16H5a1.5 1.5 0 01-1.5-1.5V7z"/><circle cx="10" cy="10.5" r="2.6"/></svg>
+                  <span>Use Camera</span>
+                </button>
+                <button id="clearBtn" class="btn btn-ghost" type="button" hidden>Clear Image</button>
+              </div>
+
+              <div id="cameraPanel" class="camera-panel" hidden>
+                <video id="cameraVideo" autoplay playsinline muted></video>
+                <div class="camera-controls">
+                  <button id="captureBtn" class="btn btn-primary" type="button">Capture Photo</button>
+                  <button id="closeCameraBtn" class="btn btn-ghost" type="button">Cancel</button>
+                </div>
+              </div>
+
+              <div id="previewWrap" class="preview-wrap" hidden>
+                <div class="preview-frame">
+                  <img id="preview" alt="Selected waste item preview">
+                </div>
+                <div id="fileMeta" class="file-meta"></div>
+              </div>
+
+              <button id="submit" class="btn btn-primary btn-lg" type="submit" disabled>
+                <span class="btn-spinner" aria-hidden="true"></span>
+                <span id="submitLabel">Classify Waste Item</span>
+              </button>
+            </form>
+
+            <div id="status" class="alert-error" role="alert" hidden></div>
+          </div>
+
+          <div class="card tips-card">
+            <p class="eyebrow">PHOTO TIPS FOR HIGHER ACCURACY</p>
+            <ul class="tips-list">
+              <li>Center one dominant item in good lighting against a plain surface.</li>
+              <li>Avoid cluttered piles—this classifier predicts one category per image.</li>
+              <li>Keep labels or bottle shapes visible when distinguishing glass and plastic.</li>
+            </ul>
+          </div>
+
+          <div id="historyCard" class="card history-card" hidden>
+            <div class="card-header">
+              <div>
+                <p class="eyebrow">SESSION LOG</p>
+                <h3>Recent Classifications</h3>
+              </div>
+              <button id="clearHistoryBtn" class="btn btn-link" type="button">Clear</button>
+            </div>
+            <div id="historyList" class="history-list"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT COLUMN: PREDICTION & RECYCLING GUIDE -->
+        <div class="workspace-right">
+          <!-- Empty state -->
+          <div id="emptyState" class="card empty-state">
+            <div class="empty-illustration" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="8" y="10" width="48" height="44" rx="12" fill="#EAF6EF" stroke="#BBE2CA" stroke-width="2"/>
+                <path d="M24 34l5 5 11-12" stroke="#0E8A50" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                <circle cx="48" cy="18" r="6" fill="#0E8A50" fill-opacity="0.16"/>
+              </svg>
+            </div>
+            <h2>Ready to classify waste</h2>
+            <p class="muted">Upload an image on the left to identify its waste category, see model confidence, and get step-by-step preparation and disposal guidance.</p>
+
+            <div class="stream-legend">
+              <div class="legend-item"><span class="stream-dot stream-recyclable"></span><div><strong>Dry Recyclable</strong><span>Glass, Cardboard, Paper, Metal</span></div></div>
+              <div class="legend-item"><span class="stream-dot stream-compost"></span><div><strong>Organic / Compost</strong><span>Biological &amp; Food Scraps</span></div></div>
+              <div class="legend-item"><span class="stream-dot stream-reuse"></span><div><strong>Reuse &amp; Recovery</strong><span>Clothes &amp; Shoes</span></div></div>
+              <div class="legend-item"><span class="stream-dot stream-hazardous"></span><div><strong>Special / Hazardous</strong><span>Batteries &amp; Check-Local Plastic</span></div></div>
+            </div>
+          </div>
+
+          <!-- Loading state -->
+          <div id="loadingState" class="card loading-state" hidden>
+            <div class="skeleton sk-badge"></div>
+            <div class="skeleton sk-title"></div>
+            <div class="skeleton sk-bar"></div>
+            <div class="skeleton sk-block"></div>
+            <div class="skeleton sk-block-sm"></div>
+          </div>
+
+          <!-- Prediction result -->
+          <div id="result" class="card result-card" hidden>
+            <div id="altBanner" class="alt-banner" hidden>
+              <span>Viewing alternative category guide: <strong id="altBannerName"></strong></span>
+              <button id="resetTopPredBtn" class="btn btn-link" type="button">Return to top prediction</button>
+            </div>
+
+            <div id="streamBanner" class="stream-banner">
+              <div class="stream-banner-main">
+                <span id="streamBadge" class="stream-badge"></span>
+                <span id="recyclabilityBadge" class="recyclability-badge"></span>
+              </div>
+              <div class="bin-hint-row">
+                <span class="bin-label">Recommended Destination:</span>
+                <strong id="binHint"></strong>
+              </div>
+            </div>
+
+            <div class="prediction-head">
+              <div>
+                <p class="eyebrow">PRIMARY CLASSIFICATION</p>
+                <h2 id="category"></h2>
+              </div>
+              <div class="confidence-pill-wrap">
+                <span id="confidenceLabel" class="confidence-tag"></span>
+                <strong id="confidence" class="confidence-value"></strong>
+              </div>
+            </div>
+
+            <div class="confidence-track" aria-label="Prediction confidence">
+              <span id="bar" class="confidence-fill"></span>
+            </div>
+
+            <div id="confidenceAlert" class="confidence-alert" hidden>
+              <strong>Low confidence estimate:</strong> The model is uncertain between multiple categories. Inspect the top candidates below and verify the material before sorting.
+            </div>
+
+            <div class="guide-section">
+              <h3>Disposal Recommendation</h3>
+              <p id="recommendation" class="recommendation-lead"></p>
+            </div>
+
+            <div class="guide-section">
+              <h3>How to Prepare Before Disposal</h3>
+              <ol id="prepSteps" class="prep-steps"></ol>
+            </div>
+
+            <div class="dos-donts-grid">
+              <div class="dd-box dd-do">
+                <h4>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 10.5l3.5 3.5 7.5-8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  Do
+                </h4>
+                <ul id="dosList"></ul>
+              </div>
+              <div class="dd-box dd-dont">
+                <h4>
+                  <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" stroke-linecap="round"/></svg>
+                  Avoid
+                </h4>
+                <ul id="dontsList"></ul>
+              </div>
+            </div>
+
+            <div class="extra-insights-grid">
+              <div id="reuseBox" class="insight-callout callout-reuse">
+                <span class="callout-label">Reuse &amp; Reduction Idea</span>
+                <p id="reuseTip"></p>
+              </div>
+              <div id="impactBox" class="insight-callout callout-impact">
+                <span class="callout-label">Environmental Impact</span>
+                <p id="impactText"></p>
+              </div>
+            </div>
+
+            <div class="guide-section">
+              <div class="section-row">
+                <h3>Top Model Candidates</h3>
+                <span class="muted small">Click any candidate to inspect its recycling guide</span>
+              </div>
+              <div id="alternatives" class="candidates-list"></div>
+            </div>
+
+            <p class="notice">
+              <strong>Important:</strong> Confidence is a model estimate, not proof of composition. Municipal acceptance rules vary by city—always follow local facility instructions.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: RECYCLING GUIDE DIRECTORY -->
+    <section id="view-guides" class="tab-panel" role="tabpanel" hidden>
+      <div class="directory-header card">
+        <div>
+          <p class="eyebrow">12-STREAM WASTE ENCYCLOPEDIA</p>
+          <h2>Interactive Recycling &amp; Disposal Guide</h2>
+          <p class="muted">Browse preparation steps, Do’s &amp; Don’ts, and reuse ideas for every category supported by the model.</p>
+        </div>
+        <div class="directory-controls">
+          <div class="search-box">
+            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="M13.5 13.5L17 17" stroke-linecap="round"/></svg>
+            <input id="guideSearch" type="search" placeholder="Search material, bin, or tip (e.g., pizza box, lithium, glass)...">
+          </div>
+          <div id="streamFilters" class="filter-pills" role="group" aria-label="Filter by waste stream">
+            <button class="filter-pill is-active" type="button" data-filter="all">All (12)</button>
+            <button class="filter-pill" type="button" data-filter="recyclable">Recyclable</button>
+            <button class="filter-pill" type="button" data-filter="compost">Compostable</button>
+            <button class="filter-pill" type="button" data-filter="reuse">Reuse / Donate</button>
+            <button class="filter-pill" type="button" data-filter="check_local">Check Resin</button>
+            <button class="filter-pill" type="button" data-filter="hazardous">Hazardous</button>
+            <button class="filter-pill" type="button" data-filter="residual">Residual</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="guideGrid" class="guide-grid"></div>
+      <p id="guideEmpty" class="muted center-note" hidden>No recycling guides match your search or filter.</p>
+    </section>
+
+    <!-- TAB 3: MODEL INSIGHTS -->
+    <section id="view-insights" class="tab-panel" role="tabpanel" hidden>
+      <div class="insights-grid">
+        <div class="card">
+          <p class="eyebrow">MODEL ARCHITECTURE &amp; DATASET</p>
+          <h2>Evaluation Overview</h2>
+          <p class="muted">Metrics read directly from the project’s trained model metadata and held-out test evaluation report.</p>
+
+          <div class="kpi-grid">
+            <div class="kpi-box">
+              <span>Architecture</span>
+              <strong>{{ overview.architecture }}</strong>
+            </div>
+            <div class="kpi-box">
+              <span>Test Accuracy</span>
+              <strong>{% if overview.test_accuracy %}{{ overview.test_accuracy }}%{% else %}Not trained{% endif %}</strong>
+            </div>
+            <div class="kpi-box">
+              <span>Training Split</span>
+              <strong>{{ overview.train_images or '—' }} imgs</strong>
+            </div>
+            <div class="kpi-box">
+              <span>Held-Out Test Split</span>
+              <strong>{{ overview.test_images or '—' }} imgs</strong>
+            </div>
+          </div>
+
+          <h3 class="mt-lg">Known Scope &amp; Limitations</h3>
+          <ul class="tips-list">
+            <li>Trained on single-label images at {{ overview.image_size }}×{{ overview.image_size }}px; predicts one primary category per photo rather than detecting multiple objects.</li>
+            <li>The <code>trash</code> class covers mixed residual items—verify manually before discarding potentially recyclable or hazardous objects.</li>
+            <li>Held-out test accuracy reflects dataset split performance; real-world lighting and backgrounds can affect confidence.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <p class="eyebrow">PER-CLASS HELD-OUT PERFORMANCE</p>
+          <h2>F1-Score by Category</h2>
+          <p class="muted">Balanced precision/recall F1 scores from <code>reports/classification_report.json</code>.</p>
+          <div id="f1Chart" class="f1-chart"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL FOR DIRECTORY GUIDE DETAIL -->
+  <div id="guideModal" class="modal-backdrop" hidden aria-modal="true" role="dialog" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-head">
+        <div>
+          <span id="modalStreamBadge" class="stream-badge"></span>
+          <h2 id="modalTitle"></h2>
+        </div>
+        <button id="closeModalBtn" class="modal-close" type="button" aria-label="Close guide">&times;</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>EcoSort AI · Smart Waste Classification</span>
+      <span>12-Class MobileNetV3-Small · Check local municipal disposal rules</span>
+    </div>
+  </footer>
+
+  <script id="guides-data" type="application/json">{{ guides | tojson }}</script>
+  <script id="overview-data" type="application/json">{{ overview | tojson }}</script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

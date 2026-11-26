@@ -1,0 +1,22 @@
+{
+  "class_names": [
+    "battery",
+    "biological",
+    "brown-glass",
+    "cardboard",
+    "clothes",
+    "green-glass",
+    "metal",
+    "paper",
+    "plastic",
+    "shoes",
+    "trash",
+    "white-glass"
+  ],
+  "image_size": 160,
+  "test_accuracy": 0.9349226804123711,
+  "train_images": 12412,
+  "validation_images": 1551,
+  "test_images": 1552,
+  "architecture": "MobileNetV3-Small"
+}
